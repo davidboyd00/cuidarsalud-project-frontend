@@ -4,8 +4,9 @@ import {
   Heart,
   Stethoscope,
   Syringe,
-  Home,
-  Clock,
+  Scissors,
+  Car,
+  Activity,
   Phone,
   Mail,
   MapPin,
@@ -13,41 +14,45 @@ import {
   Check,
   Star,
   ArrowRight,
+  Clock,
+  Shield,
+  Users,
+  ChevronRight,
 } from 'lucide-react';
-import { Button, Modal, Input, Loading } from '../../components/common';
+import { Button, Loading } from '../../components/common';
 import { servicesAPI, reviewsAPI, contentAPI, contactAPI } from '../../services/api';
-import useAuthStore from '../../context/authStore';
 import toast from 'react-hot-toast';
 
 const iconMap = {
   heart: Heart,
   stethoscope: Stethoscope,
   syringe: Syringe,
-  home: Home,
-  clock: Clock,
-  heart: Heart,
+  scissors: Scissors,
+  car: Car,
+  activity: Activity,
 };
 
 const HomePage = () => {
   const [services, setServices] = useState([]);
   const [reviews, setReviews] = useState([]);
-  const [content, setContent] = useState({});
   const [loading, setLoading] = useState(true);
-  const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', message: '' });
-  const [sendingContact, setSendingContact] = useState(false);
-  const { isAuthenticated } = useAuthStore();
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    message: '',
+  });
+  const [sendingMessage, setSendingMessage] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [servicesRes, reviewsRes, contentRes] = await Promise.all([
-          servicesAPI.getAll({ active: true }),
-          reviewsAPI.getPublic({ featured: true }),
-          contentAPI.getAll('home'),
+        const [servicesRes, reviewsRes] = await Promise.all([
+          servicesAPI.getAll(),
+          reviewsAPI.getAll({ featured: true }),
         ]);
-        setServices(servicesRes.data.data);
-        setReviews(reviewsRes.data.data);
-        setContent(contentRes.data.data);
+        setServices(servicesRes.data.data || []);
+        setReviews(reviewsRes.data.data || []);
       } catch (error) {
         console.error('Error fetching data:', error);
       } finally {
@@ -59,15 +64,15 @@ const HomePage = () => {
 
   const handleContactSubmit = async (e) => {
     e.preventDefault();
-    setSendingContact(true);
+    setSendingMessage(true);
     try {
       await contactAPI.send(contactForm);
-      toast.success('Mensaje enviado correctamente');
+      toast.success('¡Mensaje enviado! Te contactaremos pronto.');
       setContactForm({ name: '', email: '', phone: '', message: '' });
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Error al enviar mensaje');
+      toast.error('Error al enviar el mensaje. Intenta nuevamente.');
     } finally {
-      setSendingContact(false);
+      setSendingMessage(false);
     }
   };
 
@@ -75,147 +80,212 @@ const HomePage = () => {
     return <Loading fullScreen />;
   }
 
-  const heroContent = content.hero || {};
-  const aboutContent = content.about || {};
-  const contactContent = content.contact || {};
-
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="min-h-screen relative overflow-hidden flex items-center pt-20">
-        {/* Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-50 via-white to-teal-50" />
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary-200/30 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-teal-200/30 rounded-full blur-3xl" />
+    <div className="overflow-hidden">
+      {/* ==================== HERO SECTION ==================== */}
+      <section className="relative min-h-screen flex items-center bg-gradient-to-br from-slate-50 via-primary-50/30 to-slate-50 pt-20">
+        {/* Background decorations */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute top-20 right-10 w-72 h-72 bg-primary-200/30 rounded-full blur-3xl" />
+          <div className="absolute bottom-20 left-10 w-96 h-96 bg-accent-200/20 rounded-full blur-3xl" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary-100/40 rounded-full blur-3xl" />
+        </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="container-custom relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Content */}
-            <div className="animate-fade-in-up">
-              <span className="badge mb-6">
-                <span className="w-2 h-2 bg-primary-500 rounded-full" />
-                {heroContent.badge || 'Atención 24/7 a Domicilio'}
-              </span>
-
-              <h1 className="section-title text-5xl lg:text-6xl mb-6">
-                {heroContent.title || 'Cuidado profesional de enfermería en'}{' '}
-                <span className="gradient-text">
-                  {heroContent.titleHighlight || 'la comodidad de tu hogar'}
+            {/* Left Content */}
+            <div className="text-center lg:text-left">
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-full shadow-soft mb-8 animate-fade-in">
+                <span className="w-2 h-2 bg-accent-500 rounded-full animate-pulse" />
+                <span className="text-sm font-medium text-slate-600">
+                  Atención profesional en Ovalle
                 </span>
+              </div>
+
+              {/* Title */}
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold text-primary-800 mb-6 animate-slide-up">
+                Procedimientos y atenciones de{' '}
+                <span className="relative">
+                  <span className="text-accent-500">salud</span>
+                  <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 200 12" fill="none">
+                    <path d="M2 8C50 2 150 2 198 8" stroke="#4A90A4" strokeWidth="3" strokeLinecap="round"/>
+                  </svg>
+                </span>
+                {' '}a domicilio
               </h1>
 
-              <p className="text-lg text-slate-600 leading-relaxed mb-8 max-w-xl">
-                {heroContent.description ||
-                  'Equipo de enfermeras profesionales certificadas. Curaciones, inyecciones, control de signos vitales y cuidado integral con la más alta calidad.'}
+              {/* Description */}
+              <p className="text-lg text-slate-600 mb-8 max-w-xl mx-auto lg:mx-0 animate-slide-up animate-delay-100">
+                Equipo de profesionales de enfermería certificados. Curaciones, 
+                administración de tratamientos, retiro de suturas y más servicios 
+                con la calidez que te mereces.
               </p>
 
-              <div className="flex flex-wrap gap-4 mb-12">
-                <a href="#servicios">
-                  <Button size="lg" leftIcon={<Calendar className="w-5 h-5" />}>
-                    {heroContent.primaryButton || 'Agendar Ahora'}
+              {/* CTA Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start animate-slide-up animate-delay-200">
+                <Link to="/agendar">
+                  <Button variant="primary" size="lg" className="w-full sm:w-auto">
+                    <Calendar className="w-5 h-5" />
+                    Agendar Hora
                   </Button>
-                </a>
-                <a href="#nosotros">
-                  <Button variant="secondary" size="lg">
-                    {heroContent.secondaryButton || 'Conocer Más'}
+                </Link>
+                <a href="https://wa.me/56910155119" target="_blank" rel="noopener noreferrer">
+                  <Button variant="secondary" size="lg" className="w-full sm:w-auto">
+                    <Phone className="w-5 h-5" />
+                    WhatsApp
                   </Button>
                 </a>
               </div>
 
               {/* Stats */}
-              <div className="flex flex-wrap gap-8">
-                {(heroContent.stats || [
-                  { number: '500+', label: 'Pacientes Atendidos' },
-                  { number: '15+', label: 'Profesionales' },
+              <div className="grid grid-cols-3 gap-6 mt-12 animate-slide-up animate-delay-300">
+                {[
+                  { number: '500+', label: 'Pacientes' },
+                  { number: '10+', label: 'Profesionales' },
                   { number: '98%', label: 'Satisfacción' },
-                ]).map((stat, i) => (
-                  <div key={i}>
-                    <div className="text-3xl font-bold text-primary-600">{stat.number}</div>
+                ].map((stat, index) => (
+                  <div key={index} className="text-center lg:text-left">
+                    <div className="text-2xl md:text-3xl font-display font-bold text-primary-700">
+                      {stat.number}
+                    </div>
                     <div className="text-sm text-slate-500">{stat.label}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Visual */}
-            <div className="relative animate-fade-in-up animate-delay-200">
-              <div className="bg-gradient-to-br from-primary-600 to-teal-500 rounded-3xl p-8 text-white relative overflow-hidden animate-float">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
-                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2" />
-
-                <div className="relative z-10">
-                  <div className="w-20 h-20 bg-white/20 rounded-2xl flex items-center justify-center mb-6">
-                    <Stethoscope className="w-10 h-10" />
+            {/* Right Content - Hero Image/Illustration */}
+            <div className="relative hidden lg:block animate-fade-in">
+              <div className="relative">
+                {/* Main circle background */}
+                <div className="w-[500px] h-[500px] bg-gradient-to-br from-primary-100 to-primary-200/50 rounded-full mx-auto flex items-center justify-center">
+                  {/* Inner decorative elements */}
+                  <div className="w-[400px] h-[400px] bg-white/60 rounded-full flex items-center justify-center shadow-soft">
+                    <div className="text-center">
+                      {/* Stylized cactus with heart icon */}
+                      <div className="w-32 h-32 mx-auto mb-4">
+                        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          {/* Simplified cactus */}
+                          <path
+                            d="M50 20V80M50 20C50 15 45 10 40 10C35 10 30 15 30 20V45M50 35C50 30 55 25 60 25C65 25 70 30 70 35V55"
+                            stroke="#1E3A5F"
+                            strokeWidth="6"
+                            strokeLinecap="round"
+                          />
+                          {/* Pulse line */}
+                          <path
+                            d="M10 60H25L32 50L40 70L48 55L55 65L62 45L70 60H90"
+                            stroke="#4A90A4"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          {/* Heart */}
+                          <path
+                            d="M80 25C80 20 75 15 70 15C65 15 62 18 62 18C62 18 59 15 54 15C49 15 44 20 44 25C44 35 62 45 62 45C62 45 80 35 80 25Z"
+                            fill="#E74C3C"
+                          />
+                        </svg>
+                      </div>
+                      <p className="font-display font-bold text-xl text-primary-800">Centro Benavente</p>
+                      <p className="text-sm text-slate-500">Cuidamos de ti</p>
+                    </div>
                   </div>
-                  <h3 className="text-2xl font-bold mb-4">Atención Inmediata</h3>
-                  <p className="text-white/90 mb-6">
-                    Nuestro equipo está disponible las 24 horas para atender tus necesidades de salud.
-                  </p>
+                </div>
+
+                {/* Floating cards */}
+                <div className="absolute top-10 -left-10 bg-white rounded-2xl shadow-card p-4 animate-float">
                   <div className="flex items-center gap-3">
-                    <Phone className="w-5 h-5" />
-                    <span className="text-xl font-semibold">{heroContent.phone || '+56 9 1234 5678'}</span>
+                    <div className="w-10 h-10 bg-accent-100 rounded-full flex items-center justify-center">
+                      <Heart className="w-5 h-5 text-accent-500" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-800">Atención 24/7</div>
+                      <div className="text-xs text-slate-500">Emergencias</div>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Floating Card */}
-              <div className="absolute -top-4 -right-4 bg-white rounded-2xl shadow-xl p-4 flex items-center gap-3 animate-fade-in animate-delay-300">
-                <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-green-600">
-                  <Check className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="font-semibold text-slate-800">Profesionales Certificados</div>
-                  <div className="text-sm text-slate-500">100% verificados</div>
+                <div className="absolute bottom-20 -right-10 bg-white rounded-2xl shadow-card p-4 animate-float animate-delay-200">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                      <Shield className="w-5 h-5 text-primary-600" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-800">Profesionales</div>
+                      <div className="text-xs text-slate-500">Certificados</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
+          <div className="w-6 h-10 border-2 border-primary-300 rounded-full flex items-start justify-center p-1">
+            <div className="w-1.5 h-3 bg-primary-400 rounded-full animate-pulse" />
+          </div>
+        </div>
       </section>
 
-      {/* Services Section */}
-      <section id="servicios" className="section bg-slate-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ==================== SERVICES SECTION ==================== */}
+      <section id="servicios" className="section bg-white">
+        <div className="container-custom">
+          {/* Section Header */}
           <div className="text-center mb-16">
-            <span className="text-primary-600 font-semibold text-sm tracking-wider uppercase">
-              Nuestros Servicios
-            </span>
-            <h2 className="section-title mt-3">Atención integral para tu bienestar</h2>
-            <p className="section-subtitle mx-auto mt-4">
-              Ofrecemos una amplia gama de servicios de enfermería profesional adaptados a tus necesidades.
+            <span className="section-subtitle">Nuestros Servicios</span>
+            <h2 className="section-title">
+              Atención integral para tu{' '}
+              <span className="text-accent-500">bienestar</span>
+            </h2>
+            <p className="section-description mx-auto mt-4">
+              Ofrecemos una amplia gama de servicios de enfermería profesional 
+              adaptados a tus necesidades, siempre con la mejor calidad.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service, i) => {
-              const Icon = iconMap[service.icon] || Heart;
+          {/* Services Grid */}
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {services.map((service, index) => {
+              const IconComponent = iconMap[service.icon] || Heart;
               return (
                 <div
                   key={service.id}
-                  className="card animate-fade-in-up"
-                  style={{ animationDelay: `${i * 100}ms` }}
+                  className="card-hover group"
+                  style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-teal-100 rounded-2xl flex items-center justify-center text-primary-600 mb-5">
-                    <Icon className="w-7 h-7" />
+                  {/* Icon */}
+                  <div className="w-14 h-14 bg-gradient-to-br from-primary-100 to-primary-50 rounded-2xl flex items-center justify-center mb-6 group-hover:from-primary-500 group-hover:to-primary-400 transition-all duration-300">
+                    <IconComponent className="w-7 h-7 text-primary-600 group-hover:text-white transition-colors" />
                   </div>
-                  <h3 className="text-xl font-semibold text-slate-800 mb-3">{service.title}</h3>
-                  <p className="text-slate-500 leading-relaxed mb-5">
+
+                  {/* Content */}
+                  <h3 className="text-xl font-display font-bold text-primary-800 mb-3">
+                    {service.title}
+                  </h3>
+                  <p className="text-slate-600 text-sm mb-6 leading-relaxed">
                     {service.shortDescription || service.description}
                   </p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-primary-600">
-                      ${Number(service.price).toLocaleString()}
-                      {service.priceType === 'HOURLY' && '/hora'}
-                    </span>
-                    {isAuthenticated ? (
-                      <Link to={`/agendar/${service.slug}`}>
-                        <Button size="sm">Agendar</Button>
-                      </Link>
-                    ) : (
-                      <Link to="/login">
-                        <Button size="sm">Agendar</Button>
-                      </Link>
-                    )}
+
+                  {/* Footer */}
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <div>
+                      <span className="text-2xl font-display font-bold text-primary-700">
+                        ${Number(service.price).toLocaleString('es-CL')}
+                      </span>
+                      {service.priceType === 'HOURLY' && (
+                        <span className="text-sm text-slate-500">/hora</span>
+                      )}
+                    </div>
+                    <Link to={`/agendar?servicio=${service.id}`}>
+                      <Button variant="primary" size="sm">
+                        Agendar
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               );
@@ -224,88 +294,113 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* About Section */}
-      <section id="nosotros" className="section">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ==================== WHY US SECTION ==================== */}
+      <section className="section bg-gradient-to-br from-primary-800 to-primary-900 text-white relative overflow-hidden">
+        {/* Background decorations */}
+        <div className="absolute inset-0">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-primary-700/50 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-72 h-72 bg-accent-500/20 rounded-full blur-3xl" />
+        </div>
+
+        <div className="container-custom relative z-10">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
+            {/* Left Content */}
             <div>
-              <span className="text-primary-600 font-semibold text-sm tracking-wider uppercase">
-                {aboutContent.subtitle || 'Sobre Nosotros'}
+              <span className="text-primary-300 font-semibold uppercase tracking-wider text-sm mb-3 block">
+                ¿Por qué elegirnos?
               </span>
-              <h2 className="section-title mt-3 mb-6">
-                {aboutContent.title || 'Cuidamos de ti como si fueras de nuestra familia'}
+              <h2 className="text-3xl md:text-4xl font-display font-bold mb-6">
+                Cuidamos de ti como si fueras de{' '}
+                <span className="text-accent-400">nuestra familia</span>
               </h2>
-              <p className="text-slate-600 leading-relaxed mb-8">
-                {aboutContent.description ||
-                  'Somos un equipo de profesionales de enfermería con más de 10 años de experiencia.'}
+              <p className="text-primary-200 text-lg mb-8">
+                En Centro Benavente nos comprometemos a brindarte la mejor 
+                atención de salud, con profesionalismo y calidez humana.
               </p>
 
+              {/* Features List */}
               <div className="space-y-4">
-                {(aboutContent.features || [
-                  'Personal certificado y con experiencia verificable',
-                  'Equipamiento médico de última generación',
-                  'Disponibilidad 24/7 para emergencias',
-                  'Seguimiento continuo del paciente',
-                ]).map((feature, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <div className="w-6 h-6 bg-primary-100 rounded-full flex items-center justify-center text-primary-600">
-                      <Check className="w-4 h-4" />
+                {[
+                  { icon: Shield, text: 'Personal certificado y con experiencia comprobable' },
+                  { icon: Clock, text: 'Puntualidad y compromiso en cada atención' },
+                  { icon: Heart, text: 'Trato humano y personalizado' },
+                  { icon: Users, text: 'Equipo multidisciplinario a tu disposición' },
+                ].map((feature, index) => (
+                  <div key={index} className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <feature.icon className="w-5 h-5 text-accent-400" />
                     </div>
-                    <span className="text-slate-700">{feature}</span>
+                    <span className="text-primary-100">{feature.text}</span>
                   </div>
                 ))}
               </div>
-
-              <div className="mt-10">
-                <a href="#contacto">
-                  <Button rightIcon={<ArrowRight className="w-4 h-4" />}>
-                    Contáctanos
-                  </Button>
-                </a>
-              </div>
             </div>
 
-            <div className="relative">
-              <div className="aspect-square bg-gradient-to-br from-primary-100 to-teal-100 rounded-3xl" />
-              <div className="absolute inset-8 bg-white rounded-2xl shadow-2xl flex items-center justify-center">
-                <Heart className="w-32 h-32 text-primary-200" />
-              </div>
+            {/* Right Content - Stats Cards */}
+            <div className="grid grid-cols-2 gap-6">
+              {[
+                { number: '5+', label: 'Años de experiencia', icon: Calendar },
+                { number: '500+', label: 'Pacientes atendidos', icon: Users },
+                { number: '98%', label: 'Satisfacción', icon: Star },
+                { number: '24/7', label: 'Disponibilidad', icon: Clock },
+              ].map((stat, index) => (
+                <div
+                  key={index}
+                  className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 text-center hover:bg-white/15 transition-colors"
+                >
+                  <stat.icon className="w-8 h-8 text-accent-400 mx-auto mb-3" />
+                  <div className="text-3xl font-display font-bold text-white mb-1">
+                    {stat.number}
+                  </div>
+                  <div className="text-sm text-primary-300">{stat.label}</div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Testimonials Section */}
-      <section id="testimonios" className="section bg-slate-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ==================== TESTIMONIALS SECTION ==================== */}
+      <section id="testimonios" className="section bg-slate-50">
+        <div className="container-custom">
+          {/* Section Header */}
           <div className="text-center mb-16">
-            <span className="text-primary-400 font-semibold text-sm tracking-wider uppercase">
-              Testimonios
-            </span>
-            <h2 className="text-4xl md:text-5xl font-display font-bold mt-3">
-              Lo que dicen nuestros pacientes
+            <span className="section-subtitle">Testimonios</span>
+            <h2 className="section-title">
+              Lo que dicen nuestros{' '}
+              <span className="text-accent-500">pacientes</span>
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {reviews.map((review, i) => (
-              <div
-                key={review.id}
-                className="bg-slate-800/50 backdrop-blur rounded-2xl p-6 border border-slate-700"
-              >
-                <div className="flex items-center gap-1 mb-4">
-                  {[...Array(review.rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+          {/* Testimonials Grid */}
+          <div className="grid md:grid-cols-3 gap-8">
+            {reviews.map((review, index) => (
+              <div key={review.id} className="card-hover">
+                {/* Stars */}
+                <div className="flex gap-1 mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`w-5 h-5 ${
+                        i < review.rating
+                          ? 'text-yellow-400 fill-yellow-400'
+                          : 'text-slate-200'
+                      }`}
+                    />
                   ))}
                 </div>
-                <p className="text-slate-300 leading-relaxed mb-6">"{review.content}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-primary-600 rounded-full flex items-center justify-center font-bold">
+
+                {/* Content */}
+                <p className="text-slate-600 mb-6 italic">"{review.content}"</p>
+
+                {/* Author */}
+                <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
+                  <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center text-primary-600 font-bold">
                     {review.name[0]}
                   </div>
                   <div>
-                    <div className="font-semibold">{review.name}</div>
-                    <div className="text-sm text-slate-400">{review.role}</div>
+                    <div className="font-semibold text-slate-800">{review.name}</div>
+                    <div className="text-sm text-slate-500">{review.role || 'Paciente'}</div>
                   </div>
                 </div>
               </div>
@@ -314,87 +409,110 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Contact Section */}
-      <section id="contacto" className="section">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ==================== CONTACT SECTION ==================== */}
+      <section id="contacto" className="section bg-white">
+        <div className="container-custom">
           <div className="grid lg:grid-cols-2 gap-16">
+            {/* Left - Contact Info */}
             <div>
-              <span className="text-primary-600 font-semibold text-sm tracking-wider uppercase">
-                {contactContent.subtitle || 'Contáctanos'}
-              </span>
-              <h2 className="section-title mt-3 mb-6">
-                {contactContent.title || 'Estamos aquí para ayudarte'}
+              <span className="section-subtitle">Contacto</span>
+              <h2 className="section-title mb-6">
+                Estamos aquí para{' '}
+                <span className="text-accent-500">ayudarte</span>
               </h2>
-              <p className="text-slate-600 leading-relaxed mb-8">
-                {contactContent.description ||
-                  'No dudes en comunicarte con nosotros. Responderemos todas tus consultas.'}
+              <p className="text-slate-600 mb-8">
+                ¿Tienes dudas sobre nuestros servicios? Contáctanos y te 
+                responderemos a la brevedad.
               </p>
 
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-primary-100 rounded-2xl flex items-center justify-center text-primary-600">
-                    <Phone className="w-6 h-6" />
+              {/* Contact Cards */}
+              <div className="space-y-4">
+                <a
+                  href="tel:+56910155119"
+                  className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl hover:bg-primary-50 transition-colors group"
+                >
+                  <div className="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center group-hover:bg-primary-500 transition-colors">
+                    <Phone className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors" />
                   </div>
                   <div>
-                    <div className="text-sm text-slate-500">Teléfono</div>
-                    <div className="text-lg font-semibold text-slate-800">
-                      {contactContent.phone || '+56 9 1234 5678'}
-                    </div>
+                    <div className="text-sm text-slate-500">Teléfono / WhatsApp</div>
+                    <div className="font-semibold text-slate-800">+56 9 1015 5119</div>
+                  </div>
+                </a>
+
+                <a
+                  href="mailto:saludbenavente@gmail.com"
+                  className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl hover:bg-primary-50 transition-colors group"
+                >
+                  <div className="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center group-hover:bg-primary-500 transition-colors">
+                    <Mail className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-slate-500">Correo electrónico</div>
+                    <div className="font-semibold text-slate-800">saludbenavente@gmail.com</div>
+                  </div>
+                </a>
+
+                <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl">
+                  <div className="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center">
+                    <MapPin className="w-6 h-6 text-primary-600" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-slate-500">Dirección</div>
+                    <div className="font-semibold text-slate-800">Benavente 85, Ovalle</div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-primary-100 rounded-2xl flex items-center justify-center text-primary-600">
-                    <Mail className="w-6 h-6" />
+                <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl">
+                  <div className="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center">
+                    <Clock className="w-6 h-6 text-primary-600" />
                   </div>
                   <div>
-                    <div className="text-sm text-slate-500">Email</div>
-                    <div className="text-lg font-semibold text-slate-800">
-                      {contactContent.email || 'contacto@cuidarsalud.com'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-primary-100 rounded-2xl flex items-center justify-center text-primary-600">
-                    <MapPin className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="text-sm text-slate-500">Ubicación</div>
-                    <div className="text-lg font-semibold text-slate-800">
-                      {contactContent.address || 'Santiago, Chile'}
-                    </div>
+                    <div className="text-sm text-slate-500">Horario</div>
+                    <div className="font-semibold text-slate-800">Lun-Vie: 8:00-18:00 | Sáb: 9:00-14:00</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Contact Form */}
+            {/* Right - Contact Form */}
             <div className="card">
-              <h3 className="text-xl font-semibold text-slate-800 mb-6">Envíanos un mensaje</h3>
+              <h3 className="text-xl font-display font-bold text-primary-800 mb-6">
+                Envíanos un mensaje
+              </h3>
               <form onSubmit={handleContactSubmit} className="space-y-5">
-                <Input
-                  label="Nombre"
-                  placeholder="Tu nombre"
-                  value={contactForm.name}
-                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                  required
-                />
-                <Input
-                  label="Email"
-                  type="email"
-                  placeholder="tu@email.com"
-                  value={contactForm.email}
-                  onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                  required
-                />
-                <Input
-                  label="Teléfono"
-                  type="tel"
-                  placeholder="+56 9 XXXX XXXX"
-                  value={contactForm.phone}
-                  onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                />
+                <div>
+                  <label className="label">Nombre completo</label>
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="Tu nombre"
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label">Correo electrónico</label>
+                  <input
+                    type="email"
+                    className="input"
+                    placeholder="tu@email.com"
+                    value={contactForm.email}
+                    onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label">Teléfono (opcional)</label>
+                  <input
+                    type="tel"
+                    className="input"
+                    placeholder="+56 9 XXXX XXXX"
+                    value={contactForm.phone}
+                    onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                  />
+                </div>
                 <div>
                   <label className="label">Mensaje</label>
                   <textarea
@@ -405,10 +523,45 @@ const HomePage = () => {
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full" isLoading={sendingContact}>
-                  Enviar Mensaje
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="w-full"
+                  disabled={sendingMessage}
+                >
+                  {sendingMessage ? 'Enviando...' : 'Enviar Mensaje'}
                 </Button>
               </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== CTA SECTION ==================== */}
+      <section className="py-16 bg-gradient-to-r from-primary-600 to-primary-500">
+        <div className="container-custom">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="text-center md:text-left">
+              <h2 className="text-2xl md:text-3xl font-display font-bold text-white mb-2">
+                ¿Necesitas atención de salud?
+              </h2>
+              <p className="text-primary-100">
+                Agenda tu hora ahora y recibe atención profesional
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Link to="/agendar">
+                <Button variant="white" size="lg">
+                  <Calendar className="w-5 h-5" />
+                  Agendar Hora
+                </Button>
+              </Link>
+              <a href="https://wa.me/56910155119" target="_blank" rel="noopener noreferrer">
+                <Button variant="secondary" size="lg" className="border-white text-white hover:bg-white/10">
+                  <Phone className="w-5 h-5" />
+                  WhatsApp
+                </Button>
+              </a>
             </div>
           </div>
         </div>

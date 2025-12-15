@@ -1,120 +1,139 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Heart, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, Phone, ChevronDown, User, LogOut, Settings } from 'lucide-react';
+import Logo from '../common/Logo';
 import { Button } from '../common';
 import useAuthStore from '../../context/authStore';
 
 const Navbar = () => {
+  const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-  const { isAuthenticated, user, logout, isAdmin } = useAuthStore();
+  const { user, isAuthenticated, logout, isAdmin } = useAuthStore();
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+      setIsScrolled(window.scrollY > 20);
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => {
-    setIsMobileMenuOpen(false);
+    setIsOpen(false);
+    setShowUserMenu(false);
   }, [location]);
 
-  const isHomePage = location.pathname === '/';
-
-  const scrollToSection = (id) => {
-    if (!isHomePage) {
-      navigate('/');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    }
-    setIsMobileMenuOpen(false);
-  };
+  const navLinks = [
+    { name: 'Inicio', href: '/' },
+    { name: 'Servicios', href: '/#servicios' },
+    { name: 'Nosotros', href: '/#nosotros' },
+    { name: 'Testimonios', href: '/#testimonios' },
+    { name: 'Contacto', href: '/#contacto' },
+  ];
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    setShowUserMenu(false);
   };
-
-  const navLinks = [
-    { label: 'Servicios', action: () => scrollToSection('servicios') },
-    { label: 'Nosotros', action: () => scrollToSection('nosotros') },
-    { label: 'Testimonios', action: () => scrollToSection('testimonios') },
-    { label: 'Contacto', action: () => scrollToSection('contacto') },
-  ];
 
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled || !isHomePage
-          ? 'bg-white/95 backdrop-blur-lg shadow-sm border-b border-slate-100'
-          : 'bg-transparent'
+        isScrolled
+          ? 'bg-white/95 backdrop-blur-md shadow-soft py-2'
+          : 'bg-transparent py-4'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+      <div className="container-custom">
+        <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary-600 to-primary-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary-500/30">
-              <Heart className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="font-bold text-xl text-slate-800">CuidarSalud</div>
-              <div className="text-xs text-slate-500 tracking-wider uppercase">
-                Enfermería a Domicilio
-              </div>
-            </div>
-          </Link>
+          <Logo size={isScrolled ? 'small' : 'default'} />
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-8">
             {navLinks.map((link) => (
-              <button
-                key={link.label}
-                onClick={link.action}
-                className="nav-link"
+              <a
+                key={link.name}
+                href={link.href}
+                className={`text-sm font-medium transition-colors hover:text-primary-500 ${
+                  isScrolled ? 'text-slate-700' : 'text-slate-700'
+                }`}
               >
-                {link.label}
-              </button>
+                {link.name}
+              </a>
             ))}
           </div>
 
-          {/* Desktop Auth */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* Desktop Actions */}
+          <div className="hidden lg:flex items-center gap-4">
+            {/* Teléfono */}
+            <a
+              href="tel:+56910155119"
+              className="flex items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-700"
+            >
+              <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center">
+                <Phone className="w-4 h-4" />
+              </div>
+              <span>+56 9 1015 5119</span>
+            </a>
+
             {isAuthenticated ? (
-              <>
-                {isAdmin() && (
-                  <Link to="/admin" className="nav-link flex items-center gap-2">
-                    <LayoutDashboard className="w-4 h-4" />
-                    Admin
-                  </Link>
-                )}
-                <Link to="/mi-cuenta" className="nav-link flex items-center gap-2">
-                  <User className="w-4 h-4" />
-                  {user?.firstName}
-                </Link>
+              <div className="relative">
                 <button
-                  onClick={handleLogout}
-                  className="nav-link flex items-center gap-2 text-red-600 hover:bg-red-50"
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-50 hover:bg-primary-100 transition-colors"
                 >
-                  <LogOut className="w-4 h-4" />
-                  Salir
+                  <div className="w-8 h-8 bg-primary-500 text-white rounded-full flex items-center justify-center text-sm font-semibold">
+                    {user?.firstName?.[0]}{user?.lastName?.[0]}
+                  </div>
+                  <span className="text-sm font-medium text-primary-700">
+                    {user?.firstName}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-primary-500" />
                 </button>
-              </>
+
+                {showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-100 py-2 animate-fade-in">
+                    {isAdmin() && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        <Settings className="w-4 h-4" />
+                        Panel de Administración
+                      </Link>
+                    )}
+                    <Link
+                      to="/mi-cuenta"
+                      className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                      <User className="w-4 h-4" />
+                      Mi Cuenta
+                    </Link>
+                    <hr className="my-2 border-slate-100" />
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center gap-3 px-4 py-2 text-sm text-accent-600 hover:bg-accent-50 w-full"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Cerrar Sesión
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <Link to="/login">
-                  <Button variant="ghost">Iniciar Sesión</Button>
+                  <Button variant="ghost" size="sm">
+                    Iniciar Sesión
+                  </Button>
                 </Link>
-                <Link to="/registro">
-                  <Button>Registrarse</Button>
+                <Link to="/agendar">
+                  <Button variant="primary" size="sm">
+                    Agendar Hora
+                  </Button>
                 </Link>
               </>
             )}
@@ -122,75 +141,76 @@ const Navbar = () => {
 
           {/* Mobile Menu Button */}
           <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            onClick={() => setIsOpen(!isOpen)}
+            className="lg:hidden p-2 rounded-lg hover:bg-slate-100"
           >
-            {isMobileMenuOpen ? (
-              <X className="w-6 h-6" />
+            {isOpen ? (
+              <X className="w-6 h-6 text-slate-700" />
             ) : (
-              <Menu className="w-6 h-6" />
+              <Menu className="w-6 h-6 text-slate-700" />
             )}
           </button>
         </div>
-      </div>
 
-      {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-slate-100 shadow-lg">
-          <div className="px-4 py-6 space-y-3">
-            {navLinks.map((link) => (
-              <button
-                key={link.label}
-                onClick={link.action}
-                className="block w-full text-left nav-link"
+        {/* Mobile Menu */}
+        {isOpen && (
+          <div className="lg:hidden mt-4 pb-4 animate-fade-in">
+            <div className="flex flex-col gap-2">
+              {navLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className="px-4 py-3 text-slate-700 font-medium hover:bg-primary-50 rounded-xl"
+                >
+                  {link.name}
+                </a>
+              ))}
+              
+              <hr className="my-2 border-slate-200" />
+              
+              <a
+                href="tel:+56910155119"
+                className="flex items-center gap-3 px-4 py-3 text-primary-600 font-medium"
               >
-                {link.label}
-              </button>
-            ))}
-            
-            <hr className="my-4 border-slate-200" />
-            
-            {isAuthenticated ? (
-              <>
-                {isAdmin() && (
-                  <Link
-                    to="/admin"
-                    className="block nav-link flex items-center gap-2"
+                <Phone className="w-5 h-5" />
+                +56 9 1015 5119
+              </a>
+
+              {isAuthenticated ? (
+                <>
+                  {isAdmin() && (
+                    <Link
+                      to="/admin"
+                      className="px-4 py-3 text-slate-700 font-medium hover:bg-primary-50 rounded-xl"
+                    >
+                      Panel de Administración
+                    </Link>
+                  )}
+                  <button
+                    onClick={handleLogout}
+                    className="px-4 py-3 text-accent-600 font-medium hover:bg-accent-50 rounded-xl text-left"
                   >
-                    <LayoutDashboard className="w-4 h-4" />
-                    Panel Admin
+                    Cerrar Sesión
+                  </button>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2 mt-2">
+                  <Link to="/login">
+                    <Button variant="secondary" className="w-full">
+                      Iniciar Sesión
+                    </Button>
                   </Link>
-                )}
-                <Link
-                  to="/mi-cuenta"
-                  className="block nav-link flex items-center gap-2"
-                >
-                  <User className="w-4 h-4" />
-                  Mi Cuenta
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="block w-full text-left nav-link text-red-600"
-                >
-                  <LogOut className="w-4 h-4 inline mr-2" />
-                  Cerrar Sesión
-                </button>
-              </>
-            ) : (
-              <div className="space-y-3 pt-2">
-                <Link to="/login" className="block">
-                  <Button variant="secondary" className="w-full">
-                    Iniciar Sesión
-                  </Button>
-                </Link>
-                <Link to="/registro" className="block">
-                  <Button className="w-full">Registrarse</Button>
-                </Link>
-              </div>
-            )}
+                  <Link to="/agendar">
+                    <Button variant="primary" className="w-full">
+                      Agendar Hora
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </nav>
   );
 };
