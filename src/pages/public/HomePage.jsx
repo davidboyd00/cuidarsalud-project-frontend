@@ -13,7 +13,6 @@ import {
   Check,
   Star,
   ArrowRight,
-  Bandage,
 } from 'lucide-react';
 import { Button, Modal, Input, Loading } from '../../components/common';
 import { servicesAPI, reviewsAPI, contentAPI, contactAPI } from '../../services/api';
@@ -26,7 +25,7 @@ const iconMap = {
   syringe: Syringe,
   home: Home,
   clock: Clock,
-  bandage: Bandage,
+  heart: Heart,
 };
 
 const HomePage = () => {
