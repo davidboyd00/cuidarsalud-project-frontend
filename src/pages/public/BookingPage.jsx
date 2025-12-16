@@ -6,7 +6,6 @@ import {
   User,
   Mail,
   Phone,
-  FileText,
   MapPin,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +13,8 @@ import {
   AlertCircle,
   Heart,
   Loader2,
+  Building2,
+  Home,
 } from 'lucide-react';
 import { Button, Loading } from '../../components/common';
 import { servicesAPI, bookingAPI } from '../../services/api';
@@ -29,46 +30,40 @@ const BookingPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   
-  // Estados
   const [step, setStep] = useState(1);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   
-  // Selecciones
   const [selectedService, setSelectedService] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [availableSlots, setAvailableSlots] = useState([]);
   
-  // Calendario
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [calendarDays, setCalendarDays] = useState([]);
   
-  // Formulario del paciente
   const [formData, setFormData] = useState({
     patientName: '',
     patientRut: '',
     patientEmail: '',
     patientPhone: '',
+    appointmentType: '',
     address: '',
     notes: '',
   });
   const [formErrors, setFormErrors] = useState({});
   
-  // Resultado de la reserva
   const [bookingResult, setBookingResult] = useState(null);
 
-  // Cargar servicios al inicio
   useEffect(() => {
     const fetchServices = async () => {
       try {
         const response = await servicesAPI.getAll();
         setServices(response.data.data || []);
         
-        // Si viene un servicio en la URL, seleccionarlo
         const serviceId = searchParams.get('servicio');
         if (serviceId) {
           const service = response.data.data?.find(s => s.id === serviceId);
@@ -87,12 +82,10 @@ const BookingPage = () => {
     fetchServices();
   }, [searchParams]);
 
-  // Generar días del calendario
   useEffect(() => {
     generateCalendarDays();
   }, [currentMonth, currentYear]);
 
-  // Cargar slots cuando se selecciona una fecha
   useEffect(() => {
     if (selectedDate && selectedService) {
       fetchAvailableSlots();
@@ -109,12 +102,10 @@ const BookingPage = () => {
 
     const days = [];
     
-    // Días vacíos al inicio
     for (let i = 0; i < startingDay; i++) {
       days.push({ day: null, disabled: true });
     }
     
-    // Días del mes
     for (let day = 1; day <= totalDays; day++) {
       const date = new Date(currentYear, currentMonth, day);
       const isPast = date < today;
@@ -195,14 +186,12 @@ const BookingPage = () => {
   };
 
   const formatRut = (value) => {
-    // Eliminar todo excepto números y K
     let rut = value.replace(/[^0-9kK]/g, '').toUpperCase();
     
     if (rut.length > 1) {
       const body = rut.slice(0, -1);
       const verifier = rut.slice(-1);
       
-      // Agregar puntos
       let formattedBody = '';
       for (let i = body.length - 1, j = 0; i >= 0; i--, j++) {
         if (j > 0 && j % 3 === 0) {
@@ -248,6 +237,14 @@ const BookingPage = () => {
       errors.patientEmail = 'El correo es requerido';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.patientEmail)) {
       errors.patientEmail = 'Correo inválido';
+    }
+    
+    if (!formData.appointmentType) {
+      errors.appointmentType = 'Selecciona dónde deseas la atención';
+    }
+    
+    if (formData.appointmentType === 'DOMICILIO' && !formData.address.trim()) {
+      errors.address = 'La dirección es obligatoria para atención a domicilio';
     }
     
     setFormErrors(errors);
@@ -410,7 +407,6 @@ const BookingPage = () => {
                     </button>
                   </div>
 
-                  {/* Days Header */}
                   <div className="grid grid-cols-7 gap-1 mb-2">
                     {DAYS.map((day) => (
                       <div
@@ -422,7 +418,6 @@ const BookingPage = () => {
                     ))}
                   </div>
 
-                  {/* Days Grid */}
                   <div className="grid grid-cols-7 gap-1">
                     {calendarDays.map((dayObj, index) => (
                       <button
@@ -506,7 +501,6 @@ const BookingPage = () => {
                 </div>
               </div>
 
-              {/* Selected Summary */}
               {selectedService && (
                 <div className="mt-6 p-4 bg-primary-50 rounded-xl">
                   <div className="flex items-center justify-between flex-wrap gap-4">
@@ -536,7 +530,6 @@ const BookingPage = () => {
                 </div>
               )}
 
-              {/* Navigation */}
               <div className="flex justify-between mt-8">
                 <Button variant="ghost" onClick={() => setStep(1)}>
                   <ChevronLeft className="w-4 h-4" />
@@ -566,6 +559,83 @@ const BookingPage = () => {
                   </h3>
 
                   <div className="space-y-5">
+                    {/* Appointment Type Selection */}
+                    <div>
+                      <label className="label">¿Dónde deseas la atención? *</label>
+                      <div className="grid grid-cols-2 gap-4">
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, appointmentType: 'LOCAL' })}
+                          className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
+                            formData.appointmentType === 'LOCAL'
+                              ? 'border-primary-500 bg-primary-50'
+                              : 'border-slate-200 hover:border-primary-300'
+                          }`}
+                        >
+                          <Building2 className={`w-8 h-8 ${
+                            formData.appointmentType === 'LOCAL' ? 'text-primary-600' : 'text-slate-400'
+                          }`} />
+                          <span className={`font-medium ${
+                            formData.appointmentType === 'LOCAL' ? 'text-primary-800' : 'text-slate-600'
+                          }`}>
+                            En el Local
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            Benavente 85, Ovalle
+                          </span>
+                        </button>
+                        
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, appointmentType: 'DOMICILIO' })}
+                          className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
+                            formData.appointmentType === 'DOMICILIO'
+                              ? 'border-accent-500 bg-accent-50'
+                              : 'border-slate-200 hover:border-accent-300'
+                          }`}
+                        >
+                          <Home className={`w-8 h-8 ${
+                            formData.appointmentType === 'DOMICILIO' ? 'text-accent-600' : 'text-slate-400'
+                          }`} />
+                          <span className={`font-medium ${
+                            formData.appointmentType === 'DOMICILIO' ? 'text-accent-800' : 'text-slate-600'
+                          }`}>
+                            A Domicilio
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            Vamos a tu casa
+                          </span>
+                        </button>
+                      </div>
+                      {formErrors.appointmentType && (
+                        <p className="text-sm text-accent-500 mt-1">{formErrors.appointmentType}</p>
+                      )}
+                    </div>
+
+                    {/* Address (only if DOMICILIO) */}
+                    {formData.appointmentType === 'DOMICILIO' && (
+                      <div className="animate-fade-in">
+                        <label htmlFor="address" className="label">
+                          Dirección de atención *
+                        </label>
+                        <div className="relative">
+                          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                          <input
+                            type="text"
+                            id="address"
+                            name="address"
+                            className={`input pl-10 ${formErrors.address ? 'input-error' : ''}`}
+                            placeholder="Ej: Av. Libertad 123, Ovalle"
+                            value={formData.address}
+                            onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                          />
+                        </div>
+                        {formErrors.address && (
+                          <p className="text-sm text-accent-500 mt-1">{formErrors.address}</p>
+                        )}
+                      </div>
+                    )}
+
                     <div>
                       <label htmlFor="patientName" className="label">
                         Nombre completo *
@@ -637,21 +707,6 @@ const BookingPage = () => {
                     </div>
 
                     <div>
-                      <label htmlFor="address" className="label">
-                        Dirección de atención (opcional)
-                      </label>
-                      <input
-                        type="text"
-                        id="address"
-                        name="address"
-                        className="input"
-                        placeholder="Ej: Av. Principal 123, Ovalle"
-                        value={formData.address}
-                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                      />
-                    </div>
-
-                    <div>
                       <label htmlFor="notes" className="label">
                         Notas adicionales (opcional)
                       </label>
@@ -705,6 +760,25 @@ const BookingPage = () => {
                       </div>
                     </div>
                     
+                    {formData.appointmentType && (
+                      <div className="flex items-start gap-3">
+                        {formData.appointmentType === 'LOCAL' ? (
+                          <Building2 className="w-5 h-5 text-primary-500 flex-shrink-0 mt-0.5" />
+                        ) : (
+                          <Home className="w-5 h-5 text-accent-500 flex-shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <p className="text-slate-500">Tipo de atención</p>
+                          <p className="font-medium text-slate-800">
+                            {formData.appointmentType === 'LOCAL' ? 'En el Local' : 'A Domicilio'}
+                          </p>
+                          {formData.appointmentType === 'DOMICILIO' && formData.address && (
+                            <p className="text-sm text-slate-500 mt-1">{formData.address}</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    
                     <hr className="border-slate-200" />
                     
                     <div className="flex items-center justify-between">
@@ -717,7 +791,6 @@ const BookingPage = () => {
                 </div>
               </div>
 
-              {/* Navigation */}
               <div className="flex justify-between mt-8">
                 <Button variant="ghost" onClick={() => setStep(2)}>
                   <ChevronLeft className="w-4 h-4" />
@@ -782,9 +855,21 @@ const BookingPage = () => {
                       <p className="font-medium text-slate-800">{bookingResult.startTime} hrs</p>
                     </div>
                     <div>
+                      <p className="text-slate-500">Tipo de atención</p>
+                      <p className="font-medium text-slate-800">
+                        {bookingResult.appointmentType === 'LOCAL' ? 'En el Local' : 'A Domicilio'}
+                      </p>
+                    </div>
+                    <div>
                       <p className="text-slate-500">Paciente</p>
                       <p className="font-medium text-slate-800">{bookingResult.patientName}</p>
                     </div>
+                    {bookingResult.appointmentType === 'DOMICILIO' && bookingResult.address && (
+                      <div className="sm:col-span-2">
+                        <p className="text-slate-500">Dirección</p>
+                        <p className="font-medium text-slate-800">{bookingResult.address}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -810,6 +895,7 @@ const BookingPage = () => {
                       patientRut: '',
                       patientEmail: '',
                       patientPhone: '',
+                      appointmentType: '',
                       address: '',
                       notes: '',
                     });
